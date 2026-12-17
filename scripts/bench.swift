@@ -35,7 +35,7 @@ func usage(_ pid: pid_t) -> Usage {
   var base = mach_timebase_info()
   mach_timebase_info(&base)
   let cpu = Double(info.ri_user_time + info.ri_system_time) * Double(base.numer) / Double(base.denom) / 1e6
-  return Usage(footprintMB: Double(info.ri_phys_footprint) / 1_048_576, cpuMs: cpu, wakeups: Double(info.ri_interrupt_wakeups))
+  return Usage(footprintMB: Double(info.ri_phys_footprint) / 1_048_576, cpuMs: cpu, wakeups: Double(info.ri_interrupt_wkups))
 }
 
 func total(_ pids: [pid_t]) -> Usage {
