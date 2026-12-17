@@ -4,16 +4,16 @@ StayTillDone climbs a ladder with pstack's poteto-mode Hillclimb. Each rung has 
 
 | Rung | Name | Law | Score | Baseline | Frontier |
 |---|---|---|---|---|---|
-| R0 | Gate | All three | `scripts/verify.sh` passes: tests, an arm64 release build, no third-party package, and no secret, home path, hostname or agent in a commit | not run on a Mac | yes |
-| R1 | Rules | Never wrong | rules of the session model held by a seeded property test in the `Properties` suite, of the 5 below | 5/5 in an orb | 5/5 |
-| R2 | Package | Never wrong | checks the packaged `dist/StayTillDone.app` passes (`--device`): it builds, its signature verifies, bundle id `me.arianpradana.staytilldone`, no Dock icon, version from `package.json`, the minimum macOS that `apps/app/Package.swift` targets | not run on a Mac | 6/6 |
-| R3 | Assertion | Never wrong | `pmset -g assertions` (`--device`): with a session, exactly one assertion is held by the app's own pid, named StayTillDone, of the right type; the app has no child process; with no session it holds none | not run on a Mac | 5/5 |
-| R4 | Start | Never slow | milliseconds from launch to the assertion held (`--device`), lower is better | not measured | under 100 ms |
-| R5 | Floor | Never slow | with a session running and idle (`--device`): physical footprint under 20 MB, CPU under 0.05%, wakeups at most 0.1 a second | not measured | 3/3 |
+| R0 | Gate | All three | `scripts/verify.sh` passes: tests, an arm64 release build, no third-party package, and no secret, home path, hostname or agent in a commit | yes | yes |
+| R1 | Rules | Never wrong | rules of the session model held by a seeded property test in the `Properties` suite, of the 5 below | 5/5 | 5/5 |
+| R2 | Package | Never wrong | checks the packaged `dist/StayTillDone.app` passes (`--device`): it builds, its signature verifies, bundle id `me.arianpradana.staytilldone`, no Dock icon, version from `package.json`, the minimum macOS that `apps/app/Package.swift` targets | 6/6 | 6/6 |
+| R3 | Assertion | Never wrong | `pmset -g assertions` (`--device`): with a session, exactly one assertion is held by the app's own pid, named StayTillDone, of the right type; the app has no child process; with no session it holds none | 5/5 | 5/5 |
+| R4 | Start | Never slow | milliseconds from launch to the assertion held (`--device`), lower is better | 107 ms | under 100 ms |
+| R5 | Floor | Never slow | with a session running and idle (`--device`): physical footprint under 20 MB, CPU under 0.05%, wakeups at most 0.1 a second | 12.1 MB, 0.01%, 0.30 wakeups a second (2/3) | 3/3 |
 | R6 | Versus | Never slow | `--versus`: StayTillDone beside the app it replaces, holding a session, over the same idle window: footprint, idle CPU, idle wakeups, and one process against its helpers | not measured | 4/4 |
 | R7 | Taste | A person | the owner signs off on the icon, the menu and the settings window in a light and a dark menu bar | manual | the owner's yes |
 
-The R1 baseline ran in an orb on Linux with Swift 6.2, where the pure core builds and tests. Every other rung waits for the first Mac pass, and the baseline column gets its numbers, machine and commit then.
+The Baseline column came from the first Mac pass, on 17 December 2026 at commit `9620b2c` on an Apple M4 with macOS 27.2: `scripts/score --no-gate` and `--device` with the installed app quit, and `scripts/bench` (median of 5 fresh launches, 20 s idle). It is never overwritten. Two rungs start above their frontier: R4 launches to the assertion in 107 ms (`scripts/score` read 110 ms) against under 100 ms, and R5 idles at 0.30 wakeups a second against at most 0.1. R6 is not measured: it needs the app StayTillDone replaces running a session, and none is installed.
 
 Every rung serves one of three laws: the code is never wrong, never leaks, and is never slow. The gate holds the leak law: gitleaks over every commit, no home path or hostname in a tracked file, and no third-party package, so there is no dependency to audit. The app reads only the battery's charge and its power source, which is not personal data, and makes no network call.
 
