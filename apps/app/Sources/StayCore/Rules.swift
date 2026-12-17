@@ -21,6 +21,8 @@ public enum StopReason: Equatable, Sendable {
   case battery(below: Int)
   case lowPowerMode
   case screenLock
+  /// macOS would not grant the power assertion.
+  case refused
 }
 
 /// The events that end a session by themselves. Each rule is off or on; the battery rule also has a level.

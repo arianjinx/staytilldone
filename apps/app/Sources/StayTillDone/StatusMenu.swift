@@ -20,6 +20,7 @@ extension StopReason {
     case .battery(let level): String(format: localized("Stopped: battery below %d%%"), level)
     case .lowPowerMode: localized("Stopped: Low Power Mode is on")
     case .screenLock: localized("Stopped: the screen locked")
+    case .refused: localized("Stopped: macOS would not keep the Mac awake")
     }
   }
 }

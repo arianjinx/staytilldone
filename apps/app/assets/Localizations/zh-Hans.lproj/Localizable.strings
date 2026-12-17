@@ -15,6 +15,7 @@
 "Stopped: battery below %d%%" = "已停止：电量低于 %d%%";
 "Stopped: Low Power Mode is on" = "已停止：低电量模式已开启";
 "Stopped: the screen locked" = "已停止：屏幕已锁定";
+"Stopped: macOS would not keep the Mac awake" = "已停止：macOS 不允许让 Mac 保持唤醒";
 "StayTillDone, keeping awake" = "StayTillDone，正在保持唤醒";
 "StayTillDone Settings" = "StayTillDone 设置";
 "Battery:" = "电池：";

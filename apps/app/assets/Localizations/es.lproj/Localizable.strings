@@ -15,6 +15,7 @@
 "Stopped: battery below %d%%" = "Detenido: batería por debajo del %d%%";
 "Stopped: Low Power Mode is on" = "Detenido: el modo de bajo consumo está activado";
 "Stopped: the screen locked" = "Detenido: la pantalla se bloqueó";
+"Stopped: macOS would not keep the Mac awake" = "Detenido: macOS no permitió mantener el Mac despierto";
 "StayTillDone, keeping awake" = "StayTillDone, manteniendo activo";
 "StayTillDone Settings" = "Ajustes de StayTillDone";
 "Battery:" = "Batería:";

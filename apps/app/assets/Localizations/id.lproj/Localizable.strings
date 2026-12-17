@@ -15,6 +15,7 @@
 "Stopped: battery below %d%%" = "Berhenti: baterai di bawah %d%%";
 "Stopped: Low Power Mode is on" = "Berhenti: Mode Daya Rendah menyala";
 "Stopped: the screen locked" = "Berhenti: layar terkunci";
+"Stopped: macOS would not keep the Mac awake" = "Berhenti: macOS menolak membuat Mac tetap terjaga";
 "StayTillDone, keeping awake" = "StayTillDone, menjaga tetap menyala";
 "StayTillDone Settings" = "Pengaturan StayTillDone";
 "Battery:" = "Baterai:";

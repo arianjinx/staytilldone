@@ -65,9 +65,8 @@ final class Controller {
 
   private func render() {
     if state.session == nil { watcher.end() }
-    if !assertion.hold(state.assertionKind) {
-      state.stop()
-      lastStop = nil
+    if let reason = state.granted(assertion.hold(state.assertionKind)) {
+      lastStop = reason
       watcher.end()
     }
     menu?.show(active: state.session != nil)

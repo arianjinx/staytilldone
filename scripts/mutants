@@ -14,6 +14,7 @@ mutants=(
   "time left never leaves the session's own length	Session.swift	min(span, max(0, end.timeIntervalSince(now)))	max(0, end.timeIntervalSince(now))"
   "a timed session ends when its length has passed on the wall clock	Session.swift	remaining(at: now) == 0	remaining(at: now) == 1"
   "one assertion holds the Mac awake while a session runs	KeepAwake.swift	displaySleeps ? .system : .display	displaySleeps ? .display : .system"
+  "one assertion holds the Mac awake while a session runs	KeepAwake.swift	guard !held, session != nil	guard held, session != nil"
   "a stop rule fires only on its own condition	Rules.swift	conditions.onBattery, let percent	let percent"
   "a stop rule fires only on its own condition	Rules.swift	if screenLock, conditions.screenLocked	if screenLock, conditions.screenLocked || conditions.lowPowerMode"
   "until quit ignores the stop rules	KeepAwake.swift	guard session.length != .untilQuit, let	guard let"

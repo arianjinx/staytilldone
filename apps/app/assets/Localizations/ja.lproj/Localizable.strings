@@ -15,6 +15,7 @@
 "Stopped: battery below %d%%" = "停止しました：バッテリーが%d%%未満です";
 "Stopped: Low Power Mode is on" = "停止しました：低電力モードがオンです";
 "Stopped: the screen locked" = "停止しました：画面がロックされました";
+"Stopped: macOS would not keep the Mac awake" = "停止しました：macOSがMacのスリープ防止を許可しませんでした";
 "StayTillDone, keeping awake" = "StayTillDone、スリープ防止中";
 "StayTillDone Settings" = "StayTillDoneの設定";
 "Battery:" = "バッテリー：";

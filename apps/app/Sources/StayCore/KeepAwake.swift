@@ -36,6 +36,14 @@ public struct KeepAwake: Sendable {
 
   public mutating func stop() { session = nil }
 
+  /// Takes the shell's report of whether macOS granted the assertion. A refusal ends the session and says
+  /// so, so the menu never shows a session that nothing holds awake.
+  public mutating func granted(_ held: Bool) -> StopReason? {
+    guard !held, session != nil else { return nil }
+    stop()
+    return .refused
+  }
+
   /// Ends the session when its time is up or a rule fires, and says why. A session that lasts until the
   /// app quits ignores the rules: the person asked for it to stay.
   public mutating func check(_ conditions: Conditions, at now: Date) -> StopReason? {

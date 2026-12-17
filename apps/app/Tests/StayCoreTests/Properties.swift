@@ -71,10 +71,15 @@ extension SplitMix64 {
     for _ in 0..<500 {
       var state = KeepAwake()
       for _ in 0..<Int.random(in: 1...20, using: &random) {
-        switch Int.random(in: 0..<3, using: &random) {
+        switch Int.random(in: 0..<4, using: &random) {
         case 0: state.start(random.pick(Length.allCases), at: random.date())
         case 1: state.stop()
-        default: state.displaySleeps.toggle()
+        case 2: state.displaySleeps.toggle()
+        default:
+          let running = state.session != nil
+          let held = Bool.random(using: &random)
+          #expect(state.granted(held) == (running && !held ? .refused : nil))
+          #expect((state.session != nil) == (running && held))
         }
         let expected: AssertionKind? = state.session == nil ? nil : (state.displaySleeps ? .system : .display)
         #expect(state.assertionKind == expected)
