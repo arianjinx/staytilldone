@@ -27,6 +27,25 @@ public enum Length: String, CaseIterable, Sendable {
   }
 }
 
+/// The keys the menu answers to, with Command held, while it is open.
+public enum MenuKey {
+  public static let stop = "."
+  public static let displaySleeps = "d"
+  /// Settings… and Quit, which the shared menu footer owns.
+  public static let footer = [",", "q"]
+
+  /// 1 to 5, in the order the menu lists the lengths.
+  public static func pick(_ length: Length) -> String {
+    switch length {
+    case .indefinite: "1"
+    case .quarterHour: "2"
+    case .hour: "3"
+    case .twoHours: "4"
+    case .untilQuit: "5"
+    }
+  }
+}
+
 /// One keep-awake session. Its end is a wall-clock date, so time asleep counts.
 public struct Session: Equatable, Sendable {
   public let length: Length

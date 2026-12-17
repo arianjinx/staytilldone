@@ -22,6 +22,8 @@ StayTillDone needs macOS 13 or later on a Mac with Apple silicon. On its first r
 
 Open the menu and choose a length. The icon fills while a session runs. The menu shows when it ends and how long is left, and Stop Keeping Awake ends it.
 
+With the menu open, the keyboard works too: ⌘1 to ⌘5 pick a length from the top, ⌘. stops, and ⌘D lets the display sleep.
+
 Settings, from the menu, holds the stop rules. A rule ends the session by itself:
 
 | Rule | Ends the session when |

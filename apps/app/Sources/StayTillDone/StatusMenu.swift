@@ -33,8 +33,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
   private unowned let controller: Controller
   private let stateItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
   private let leftItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
-  private let stopItem = NSMenuItem(title: localized("Stop Keeping Awake"), action: nil, keyEquivalent: "")
-  private let displayItem = NSMenuItem(title: localized("Let the Display Sleep"), action: nil, keyEquivalent: "")
+  private let stopItem = NSMenuItem(title: localized("Stop Keeping Awake"), action: nil, keyEquivalent: MenuKey.stop)
+  private let displayItem = NSMenuItem(title: localized("Let the Display Sleep"), action: nil, keyEquivalent: MenuKey.displaySleeps)
   private var lengthItems: [NSMenuItem] = []
   private static let idle = Glyph.cup.menuBarImage(label: "StayTillDone")
   private static let awake = Glyph.cup.menuBarImage(filled: true, label: localized("StayTillDone, keeping awake"))
@@ -69,7 +69,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     menu.addItem(leftItem)
     menu.addItem(.separator())
     for (index, length) in Length.allCases.enumerated() {
-      let entry = NSMenuItem(title: length.title, action: #selector(pick(_:)), keyEquivalent: "")
+      let entry = NSMenuItem(title: length.title, action: #selector(pick(_:)), keyEquivalent: MenuKey.pick(length))
       entry.target = self
       entry.tag = index
       lengthItems.append(entry)

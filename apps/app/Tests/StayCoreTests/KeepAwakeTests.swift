@@ -64,6 +64,12 @@ func `a launch argument names a session length`(argument: String, length: Length
   #expect(Length(argument: "3h") == nil)
 }
 
+@Test func `each menu item has its own key, and the lengths go 1 to 5 down the menu`() {
+  let keys = Length.allCases.map(MenuKey.pick) + [MenuKey.stop, MenuKey.displaySleeps] + MenuKey.footer
+  #expect(Set(keys).count == keys.count)
+  #expect(Length.allCases.map(MenuKey.pick) == ["1", "2", "3", "4", "5"])
+}
+
 @Test func `minutes left round up to a whole minute`() {
   let session = Session(length: .quarterHour, startedAt: start)
   #expect(session.minutesLeft(at: start) == 15)
