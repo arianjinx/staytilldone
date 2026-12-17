@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Measures the packaged StayTillDone, launched fresh for each run, and prints medians on one line.
+# Usage: scripts/bench [runs] [idle seconds]. Builds dist/StayTillDone.app first if missing.
+# Quit the installed StayTillDone first; a second copy skews idle CPU.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+runs=${1:-5}; idle=${2:-20}
+mkdir -p .build
+swiftc -O scripts/bench.swift -o .build/bench
+[ -x dist/StayTillDone.app/Contents/MacOS/StayTillDone ] || scripts/bundle.sh >/dev/null
+.build/bench run "$runs" "$idle" dist/StayTillDone.app/Contents/MacOS/StayTillDone

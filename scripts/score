@@ -1,0 +1,134 @@
+#!/usr/bin/env bash
+# The meter for GOAL.md. Prints one JSON object: each rung's score and its first failing case.
+# Usage: scripts/score [--no-gate] [--device] [--versus]
+#   --no-gate  skip scripts/verify.sh; R0 prints "skipped"
+#   --device   also measure R2 to R5 on this Mac: the packaged app, its power assertion, its start time and its idle cost
+#              (about 2 minutes at the defaults; SCORE_RUNS, SCORE_IDLE)
+#   --versus   also measure R6: the running Original beside a fresh StayTillDone, over the same idle window
+# Rungs a flag leaves out print null.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+gate=1 device=0 versus=0
+for arg in "$@"; do
+  case $arg in
+    --no-gate) gate=0 ;;
+    --device) device=1 ;;
+    --versus) versus=1 device=1 ;;
+    *) echo "score: unknown flag $arg" >&2; exit 2 ;;
+  esac
+done
+for tool in git swift jq; do
+  command -v "$tool" >/dev/null || { echo "score: $tool is missing" >&2; exit 1; }
+done
+tmp=$(mktemp -d)
+pid=""
+stop_app() { [ -z "$pid" ] || { kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; }; pid=""; }
+trap 'stop_app; rm -rf "$tmp"' EXIT
+
+list() { if [ $# = 0 ]; then echo '[]'; else printf '%s\n' "$@" | jq -R . | jq -sc .; fi; }
+count() { jq -nc --arg name "$1" --argjson pass "$2" --argjson total "$3" --argjson fails "$(shift 3; list "$@")" \
+  '{name: $name, score: "\($pass)/\($total)", pass: $pass, total: $total, first_fail: ($fails[0] // null)}'; }
+not_measured() { jq -nc --arg name "$1" --arg how "$2" '{name: $name, score: "not measured", first_fail: $how}'; }
+
+# R0: the gate.
+r0=skipped
+if [ $gate = 1 ]; then
+  if scripts/verify.sh >"$tmp/gate" 2>&1; then r0=yes; else r0=no; fi
+fi
+
+# R1: each rule of the model has a seeded property test in the Properties suite that passes.
+rules=("time left never leaves the session's own length" "a timed session ends when its length has passed on the wall clock" "one assertion holds the Mac awake while a session runs" "a stop rule fires only on its own condition" "until quit ignores the stop rules")
+swift test --package-path apps/app --filter Properties >"$tmp/r1" 2>&1 || true
+r1_fails=()
+for rule in "${rules[@]}"; do
+  grep -qF "✔ Test \"$rule\" passed" "$tmp/r1" || r1_fails+=("no passing property test named \"$rule\"")
+done
+r1=$(count Rules $((${#rules[@]} - ${#r1_fails[@]})) ${#rules[@]} ${r1_fails[@]+"${r1_fails[@]}"})
+
+app=dist/StayTillDone.app
+bin=$app/Contents/MacOS/StayTillDone
+r2=$(not_measured Package "run scripts/score --device on a Mac")
+r3=$(not_measured Assertion "run scripts/score --device on a Mac")
+r4=$(not_measured Start "run scripts/score --device on a Mac")
+r5=$(not_measured Floor "run scripts/score --device on a Mac")
+r6=$(not_measured Versus "run scripts/score --versus on a Mac with Original running a session")
+ours=""
+
+if [ $device = 1 ]; then
+  # R2: the packaged app is what the menu bar standard says it is.
+  r2_fails=()
+  check() { "${@:2}" >/dev/null 2>&1 || r2_fails+=("$1"); }
+  plist=$app/Contents/Info.plist
+  plist_get() { /usr/libexec/PlistBuddy -c "Print :$1" "$plist" 2>/dev/null || true; }
+  check "scripts/bundle.sh fails" scripts/bundle.sh
+  check "codesign --verify --strict fails on $app" codesign --verify --strict "$app"
+  check "bundle id is not me.arianpradana.staytilldone" test "$(plist_get CFBundleIdentifier)" = me.arianpradana.staytilldone
+  check "LSUIElement is not true, so a Dock icon shows" test "$(plist_get LSUIElement)" = true
+  version=$(jq -r .version package.json)
+  check "CFBundleShortVersionString is not package.json's $version" test "$(plist_get CFBundleShortVersionString)" = "$version"
+  minimum=$(sed -n 's/.*\.macOS(\.v\([0-9]*\)).*/\1.0/p' apps/app/Package.swift)
+  check "LSMinimumSystemVersion is not the $minimum that apps/app/Package.swift targets" test "$(plist_get LSMinimumSystemVersion)" = "$minimum"
+  r2=$(count Package $((6 - ${#r2_fails[@]})) 6 ${r2_fails[@]+"${r2_fails[@]}"})
+
+  # R3: what pmset reports is exactly one assertion, in this process, under this app's name, and no child process.
+  start_app() { "$bin" -loginItemConfigured YES "$@" >/dev/null 2>&1 & pid=$!; sleep 1.5; }
+  held() { pmset -g assertions | grep -E "pid $pid\\(" || true; }
+  r3_fails=()
+  start_app -autoStart indefinite
+  lines=$(held)
+  [ "$(grep -c . <<<"$lines")" = 1 ] || r3_fails+=("pmset lists $(grep -c . <<<"$lines") assertions for pid $pid, not one")
+  grep -q 'PreventUserIdleDisplaySleep named: "StayTillDone' <<<"$lines" || r3_fails+=("no PreventUserIdleDisplaySleep named StayTillDone in: $lines")
+  [ -z "$(pgrep -P "$pid" || true)" ] || r3_fails+=("the app has a child process")
+  stop_app
+  start_app -autoStart indefinite -displaySleeps YES
+  grep -q 'PreventUserIdleSystemSleep named: "StayTillDone' <<<"$(held)" || r3_fails+=("with displaySleeps there is no PreventUserIdleSystemSleep named StayTillDone")
+  stop_app
+  start_app
+  [ -z "$(held)" ] || r3_fails+=("an app with no session still holds an assertion")
+  stop_app
+  r3=$(count Assertion $((5 - ${#r3_fails[@]})) 5 ${r3_fails[@]+"${r3_fails[@]}"})
+
+  # R4 and R5: a fresh launch each run, measured by scripts/bench.
+  swiftc -O scripts/bench.swift -o "$tmp/bench" 2>"$tmp/bench.log" || { cat "$tmp/bench.log" >&2; exit 1; }
+  "$tmp/bench" run "${SCORE_RUNS:-5}" "${SCORE_IDLE:-20}" "$bin" >"$tmp/ours"
+  ours=$(cat "$tmp/ours")
+  metric() { tr ' ' '\n' <<<"$ours" | sed -n "s/^$1=//p" | head -1; }
+  below() { awk -v a="$1" -v b="$2" 'BEGIN { exit !(a < b) }'; }
+  launch_ms=$(metric launch_to_assertion_ms)
+  r4=$(jq -nc --argjson ms "$launch_ms" '{name: "Start", unit: "ms from launch to the assertion held, lower is better", score: $ms, frontier: 100,
+    first_fail: (if $ms < 100 then null else "start takes \($ms) ms, the frontier is under 100 ms" end)}')
+  r5_fails=()
+  below "$(metric footprint_active_mb)" 20 || r5_fails+=("footprint $(metric footprint_active_mb) MB, the floor is under 20 MB")
+  below "$(metric idle_cpu_pct)" 0.05 || r5_fails+=("idle CPU $(metric idle_cpu_pct)%, the floor is 0%")
+  awk -v a="$(metric idle_wakeups_per_s)" 'BEGIN { exit !(a <= 0.1) }' || r5_fails+=("$(metric idle_wakeups_per_s) idle wakeups a second, the floor is 0.1")
+  r5=$(count Floor $((3 - ${#r5_fails[@]})) 3 ${r5_fails[@]+"${r5_fails[@]}"})
+fi
+
+if [ $versus = 1 ]; then
+  # R6: Original, with a session running, beside a fresh StayTillDone: the same four numbers over the same window.
+  original=$(pgrep -f '/Original.app/' | tr '\n' ' ' || true)
+  if [ -z "$original" ]; then
+    r6=$(not_measured Versus "Original is not running; start it with a session, then run scripts/score --versus")
+  else
+    # shellcheck disable=SC2086
+    "$tmp/bench" watch "${SCORE_IDLE:-20}" $original >"$tmp/theirs"
+    theirs=$(cat "$tmp/theirs")
+    their() { tr ' ' '\n' <"$tmp/theirs" | sed -n "s/^$1=//p" | head -1; }
+    r6_fails=()
+    atmost() { awk -v a="$2" -v b="$3" 'BEGIN { exit !(a <= b) }' || r6_fails+=("$1: StayTillDone $2, Original $3"); }
+    atmost "footprint MB" "$(metric footprint_active_mb)" "$(their footprint_active_mb)"
+    atmost "idle CPU %" "$(metric idle_cpu_pct)" "$(their idle_cpu_pct)"
+    atmost "idle wakeups a second" "$(metric idle_wakeups_per_s)" "$(their idle_wakeups_per_s)"
+    atmost "processes" 1 "$(their processes)"
+    r6=$(count Versus $((4 - ${#r6_fails[@]})) 4 ${r6_fails[@]+"${r6_fails[@]}"} | jq -c --arg ours "$ours" --arg theirs "$theirs" '. + {staytilldone: $ours, original: $theirs}')
+  fi
+fi
+
+machine="$(uname -sm)"
+if [ "$(uname)" = Darwin ]; then machine="$machine, $(sysctl -n machdep.cpu.brand_string), $(sysctl -n hw.ncpu) cores"; fi
+jq -n --arg commit "$(git rev-parse --short HEAD)$(git diff --quiet HEAD || echo +dirty)" --arg machine "$machine" --arg r0 "$r0" \
+  --argjson r1 "$r1" --argjson r2 "$r2" --argjson r3 "$r3" --argjson r4 "$r4" --argjson r5 "$r5" --argjson r6 "$r6" '{
+  commit: $commit, machine: $machine, R0: {name: "Gate", score: $r0},
+  R1: $r1, R2: $r2, R3: $r3, R4: $r4, R5: $r5, R6: $r6,
+  R7: {name: "Taste", score: "manual", first_fail: "the owner has not signed off"}}'
