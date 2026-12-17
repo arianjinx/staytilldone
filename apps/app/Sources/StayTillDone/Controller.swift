@@ -16,9 +16,12 @@ final class Controller {
   var rules: StopRules { state.rules }
   var displaySleeps: Bool { state.displaySleeps }
 
+  /// Takes a launch session's assertion before the status item exists, so the icon's window server round
+  /// trip and its drawing come after the Mac is held awake.
   func launch() {
-    menu = StatusMenu(controller: self)
     if let length = Store.autoStart { begin(length) }
+    menu = StatusMenu(controller: self)
+    menu?.show(active: state.session != nil)
   }
 
   func begin(_ length: Length) {
