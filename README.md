@@ -10,9 +10,11 @@ It holds one power assertion inside its own process, so `pmset -g assertions` sh
 
 ## Install
 
-1. Download `StayTillDone-<version>.dmg` from the [latest release](https://github.com/arianjinx/staytilldone/releases/latest) once one exists.
+1. Download `StayTillDone-1.0.0.dmg` from the [latest release](https://github.com/arianjinx/staytilldone/releases/latest). It is signed with a Developer ID and notarized.
 2. Open the DMG and drag StayTillDone onto the Applications folder.
 3. Open StayTillDone from Applications. Its cup icon appears in the menu bar.
+
+A Homebrew cask file, `staytilldone.rb`, is attached to each release.
 
 StayTillDone needs macOS 13 or later on a Mac with Apple silicon. On its first run it adds itself to Login Items. Turn that off with Start at Login in its menu.
 
