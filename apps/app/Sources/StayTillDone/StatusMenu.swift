@@ -35,8 +35,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
   private let stopItem = NSMenuItem(title: localized("Stop Keeping Awake"), action: nil, keyEquivalent: "")
   private let displayItem = NSMenuItem(title: localized("Let the Display Sleep"), action: nil, keyEquivalent: "")
   private var lengthItems: [NSMenuItem] = []
-  private static let idle = Glyph.cup.image(18, label: "StayTillDone")
-  private static let awake = Glyph.cup.image(18, filled: true, label: localized("StayTillDone, keeping awake"))
+  private static let idle = Glyph.cup.menuBarImage(label: "StayTillDone")
+  private static let awake = Glyph.cup.menuBarImage(filled: true, label: localized("StayTillDone, keeping awake"))
   private static let span: DateComponentsFormatter = {
     let formatter = DateComponentsFormatter()
     formatter.unitsStyle = .short
