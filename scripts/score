@@ -4,7 +4,8 @@
 #   --no-gate  skip scripts/verify.sh; R0 prints "skipped"
 #   --device   also measure R2 to R5 on this Mac: the packaged app, its power assertion, its start time and its idle cost
 #              (about 2 minutes at the defaults; SCORE_RUNS, SCORE_IDLE)
-#   --versus   also measure R6: the running Original beside a fresh StayTillDone, over the same idle window
+#   --versus   also measure R6: the original app, running a session, beside a fresh StayTillDone, over the same idle window
+#              (VERSUS_PIDS, its process ids, or VERSUS_APP, the path to its executable)
 # Rungs a flag leaves out print null.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -52,7 +53,7 @@ r2=$(not_measured Package "run scripts/score --device on a Mac")
 r3=$(not_measured Assertion "run scripts/score --device on a Mac")
 r4=$(not_measured Start "run scripts/score --device on a Mac")
 r5=$(not_measured Floor "run scripts/score --device on a Mac")
-r6=$(not_measured Versus "run scripts/score --versus on a Mac with Original running a session")
+r6=$(not_measured Versus "run scripts/score --versus on a Mac with VERSUS_APP set to the executable of the app it replaces, running a session")
 ours=""
 
 if [ $device = 1 ]; then
@@ -106,17 +107,22 @@ if [ $device = 1 ]; then
 fi
 
 if [ $versus = 1 ]; then
-  # R6: Original, with a session running, beside a fresh StayTillDone: the same four numbers over the same window.
-  original=$(pgrep -f '/Original.app/' | tr '\n' ' ' || true)
-  if [ -z "$original" ]; then
-    r6=$(not_measured Versus "Original is not running; start it with a session, then run scripts/score --versus")
+  # R6: the original app, with a session running, beside a fresh StayTillDone: the same four numbers over the same window.
+  original=${VERSUS_PIDS:-}
+  if [ -z "$original" ] && [ -n "${VERSUS_APP:-}" ]; then
+    original=$(pgrep -f -- "^$VERSUS_APP" | tr '\n' ' ' || true)
+  fi
+  if [ -z "${VERSUS_PIDS:-}" ] && [ -z "${VERSUS_APP:-}" ]; then
+    r6=$(not_measured Versus "set VERSUS_APP to the executable of the app it replaces, running a session")
+  elif [ -z "$original" ]; then
+    r6=$(not_measured Versus "$VERSUS_APP is not running; start it with a session, then run scripts/score --versus")
   else
     # shellcheck disable=SC2086
     "$tmp/bench" watch "${SCORE_IDLE:-20}" $original >"$tmp/theirs"
     theirs=$(cat "$tmp/theirs")
     their() { tr ' ' '\n' <"$tmp/theirs" | sed -n "s/^$1=//p" | head -1; }
     r6_fails=()
-    atmost() { awk -v a="$2" -v b="$3" 'BEGIN { exit !(a <= b) }' || r6_fails+=("$1: StayTillDone $2, Original $3"); }
+    atmost() { awk -v a="$2" -v b="$3" 'BEGIN { exit !(a <= b) }' || r6_fails+=("$1: StayTillDone $2, the original $3"); }
     atmost "footprint MB" "$(metric footprint_active_mb)" "$(their footprint_active_mb)"
     atmost "idle CPU %" "$(metric idle_cpu_pct)" "$(their idle_cpu_pct)"
     atmost "idle wakeups a second" "$(metric idle_wakeups_per_s)" "$(their idle_wakeups_per_s)"

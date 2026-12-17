@@ -10,7 +10,7 @@ StayTillDone climbs a ladder with pstack's poteto-mode Hillclimb. Each rung has 
 | R3 | Assertion | Never wrong | `pmset -g assertions` (`--device`): with a session, exactly one assertion is held by the app's own pid, named StayTillDone, of the right type; the app has no child process; with no session it holds none | not run on a Mac | 5/5 |
 | R4 | Start | Never slow | milliseconds from launch to the assertion held (`--device`), lower is better | not measured | under 100 ms |
 | R5 | Floor | Never slow | with a session running and idle (`--device`): physical footprint under 20 MB, CPU under 0.05%, wakeups at most 0.1 a second | not measured | 3/3 |
-| R6 | Versus | Never slow | `--versus`: StayTillDone beside Original holding a session, over the same idle window: footprint, idle CPU, idle wakeups, and one process against its helpers | not measured | 4/4 |
+| R6 | Versus | Never slow | `--versus`: StayTillDone beside the app it replaces, holding a session, over the same idle window: footprint, idle CPU, idle wakeups, and one process against its helpers | not measured | 4/4 |
 | R7 | Taste | A person | the owner signs off on the icon, the menu and the settings window in a light and a dark menu bar | manual | the owner's yes |
 
 The R1 baseline ran in an orb on Linux with Swift 6.2, where the pure core builds and tests. Every other rung waits for the first Mac pass, and the baseline column gets its numbers, machine and commit then.
@@ -31,7 +31,7 @@ Each rule is one `@Test` in a `@Suite struct Properties` under `apps/app/Tests/S
 
 ## Measuring
 
-- `scripts/score --no-gate` measures R1 in seconds and runs anywhere with Swift 6.2. `--device` adds R2 to R5: it launches the packaged app several times, so run it on an idle Mac with the installed StayTillDone quit. `--versus` adds R6 and needs Original running a session.
+- `scripts/score --no-gate` measures R1 in seconds and runs anywhere with Swift 6.2. `--device` adds R2 to R5: it launches the packaged app several times, so run it on an idle Mac with the installed StayTillDone quit. `--versus` adds R6 and needs the app it replaces running a session, found by `VERSUS_PIDS` (its process ids) or `VERSUS_APP` (the path to its executable).
 - `scripts/mutants` proves each R1 test can fail: it breaks the model on purpose, once per rule, and a test must catch every break.
 - A speed claim needs at least 6 interleaved runs through `scripts/bench`, each from a fresh `scripts/bundle.sh` of the same commit, with the commits written down. One `scripts/score --device` run is a baseline, not a claim that a change is faster.
 - Where to look: for R1, the rule above and `apps/app/Sources/StayCore`. For R2, `scripts/bundle.sh`. For R3, `Assertion.swift` and `pmset -g assertions`. For R4, `main.swift` and `Controller.launch()`. For R5, `sample <pid> 5` and `footprint <pid>` on the running app. For R6, the numbers the score prints for both apps.
@@ -59,7 +59,7 @@ Every intended difference from a rule here goes in `docs/DEVIATIONS.md`, with th
 
 This app is one of the maker's menu bar apps, which share a signature, a brand and a Swift guideline. The owner set their direction on 17 December 2026:
 
-- The next apps rebuild third-party Mac apps he installs, in this order: a menu bar organizer to replace another app or another app, a window manager to replace Original or another app, a keep-awake app to replace Original, and an audio device switcher that keeps the preferred microphone, speakers and alert-sound device selected when another device connects or takes over.
+- The next apps rebuild third-party Mac apps he installs, in this order: a menu bar organizer that hides and arranges menu bar items, a window manager that snaps and resizes windows from the keyboard, a keep-awake app that keeps the Mac awake for a set time, and an audio device switcher that keeps the preferred microphone, speakers and alert-sound device selected when another device connects or takes over.
 - Agents study a closed app with REA (morluto/rea) and may decompile it to learn how a feature works. They write every line themselves, copy no code or assets, and stop when the app's licence forbids looking inside it. An open-source app is read from its source instead.
 - Every app, this one included, aims at two speed bars: it beats the app it replaces, side by side on the same Mac, and it starts in under 100 ms and idles under 20 MB with 0% CPU. A benchmark run stays quick.
 - Every app ships free, signed and notarized, on GitHub Releases.
