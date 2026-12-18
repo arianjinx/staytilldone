@@ -20,7 +20,7 @@
     "release": "scripts/release.sh"
   },
   "trustedDependencies": [],
-  "description": "macOS menu bar keep-awake: timed sessions, stop rules, one power assertion. One native Swift binary.",
+  "description": "macOS menu bar app that keeps your Mac awake for a set time or until you stop it. One native Swift binary.",
   "license": "MIT",
   "cask": {
     "desc": "Keeps your Mac awake for a set time, with stop rules for battery, Low Power Mode and screen lock",
