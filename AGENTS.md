@@ -2,7 +2,7 @@
 
 A macOS menu bar keep-awake app. It holds one IOKit power assertion in its own process, for a set time or until you stop it, and ends the session on a battery level, Low Power Mode or a screen lock. One native Swift binary: AppKit, no SwiftUI, no runtime beside it.
 
-Kind: native Swift, a SwiftPM macOS menu-bar app in `apps/app` of a Bun workspace, because it calls IOKit and lives in the menu bar. Early: there is no `LAUNCH.md`, no launch date and no paying user.
+Kind: native Swift, a SwiftPM macOS menu-bar app in `apps/app` of a Bun workspace, because it calls IOKit and lives in the menu bar. Early: `LAUNCH.md` is at Stage 4 (`Build, public as a small bet`, free on GitHub Releases at `v1.1.0`, no paying user).
 
 - `apps/app/Sources/StayCore`: the pure core, tested with no Mac. `Length` and `Session` hold a session's wall-clock end. `StopRules` and `Conditions` decide when a rule fires. `KeepAwake` is the whole state and says which assertion to hold (`AssertionKind`). `PowerReading.parse` turns one IOPS dictionary into a percent and a battery flag.
 - `apps/app/Sources/StayTillDone`: the AppKit shell. `Assertion` is the only thing that keeps the Mac awake: one `IOPMAssertionCreateWithName` in this process, named "StayTillDone: ...", released on stop and on quit. `Watcher` listens for power source changes, Low Power Mode, screen lock and unlock, and wake. It listens only while a session runs. `Controller` owns the one `KeepAwake` value, reads the clock and the conditions, and renders each change. `StatusMenu` and `SettingsWindow` are built on first open.
@@ -15,18 +15,22 @@ Kind: native Swift, a SwiftPM macOS menu-bar app in `apps/app` of a Bun workspac
 
 ## Commands
 
+- Machine check: `scripts/where` (run at session start to see whether this is Antigravity, an Amp orb, Linux, or macOS)
 - Run: `bun run start`
 - Test: `bun run test`
 - Package: `bun run bundle` builds `dist/StayTillDone.app`. `bun run install:app` also copies it to /Applications and starts it. On its first run it adds itself to Login Items.
 - Benchmark: `bun run bench`. It launches the packaged app fresh several times and prints medians.
-- Gate: `scripts/verify.sh`. The orb half runs anywhere: the frozen install, the agent files, the Bun supply settings, `bash -n` on every script, `scripts/swift-lint` (no `//` comment, force unwrap, `print`, GCD, detached task, unchecked `Sendable`, XCTest, open class or function over 70 lines in the app's Swift, and Approachable Concurrency on every target), the string check (each `localized("...")` key has a translation in every language), no third-party package, no known advisory in a tracked lockfile (osv-scanner, which needs api.osv.dev), and the privacy, agent-commit and secret checks. The app half runs the tests and an arm64 release build, unless `VERIFY_SKIP_APP=1`. `.githooks/pre-push` runs it and `.githooks/commit-msg` refuses an agent in a commit; `bash .agents/setup` turns the hooks on and installs Bun, gitleaks and osv-scanner.
+- Gate: `scripts/verify.sh`. The Linux half runs anywhere: `bash -n` on every script, the frozen offline install, the Bun supply settings, the agent files (`CLAUDE.md`, `.agents/environment.json`, `.cursor/environment.json`, `.claude/settings.json`, `scripts/where`), `scripts/swift-lint` (no `//` comment, force unwrap, `print`, GCD, detached task, unchecked `Sendable`, XCTest, open class or function over 70 lines in the app's Swift, and Approachable Concurrency on every target), the string check (each `localized("...")` key has a translation in every language), no third-party package, the Ship manifest check, the Supply download/workflow check, no known advisory in a tracked lockfile (osv-scanner, which needs api.osv.dev), and the privacy, agent-commit and secret checks. The Mac half runs `swift test` and an arm64 release build. On Linux, the gate skips the Mac half automatically when no Swift or app asset files changed, and fails loudly if they did unless `VERIFY_SKIP_APP=1` is set for a Linux-only check. `.githooks/pre-push` runs it and `.githooks/commit-msg` refuses an agent in a commit; `bash .agents/setup` turns the hooks on and installs pinned Bun, gitleaks and osv-scanner.
 - Score: `scripts/score --no-gate` for R1, `--device` for R2 to R5, `--versus` for R6. It prints one JSON object.
 - Mutants: `scripts/mutants` breaks each model rule on purpose and checks a property test catches it. It runs anywhere with a Swift 6.2 toolchain, because the core imports only Foundation.
 
 ## Where work runs
 
-- An orb on Linux edits the repo and runs `VERIFY_SKIP_APP=1 scripts/verify.sh`. Export it before a push there, so the pre-push hook skips the app half.
-- The Mac runs the full gate, `scripts/score --device`, `bun run bench` and `bun run install:app`. Code that needs the Mac waits for a Mac pass. The AppKit shell, the assertion, the watcher, the menu and the icon have never been compiled in an orb.
+Run `scripts/where` first and say which machine and harness this is. Antigravity and Amp share `.agents/setup`, `.githooks/`, `scripts/verify.sh` and `AGENTS.md`, while keeping harness-specific tooling separate so neither clashes with the other.
+
+- **Antigravity cloud agent (Linux):** boots via `.agents/environment.json` -> `bash .agents/setup` (which installs pinned Bun, gitleaks, osv-scanner, hooks, and updates non-interactive `~/.bashrc` `PATH` on Antigravity VMs only). Uses `poteto-mode/references/agy-tools.md` (`invoke_subagent`, `update_steps`, project skills in `.agents/skills/`). Runs `scripts/verify.sh` directly for non-Swift work; Swift or asset edits need a Mac pass before landing (use `VERIFY_SKIP_APP=1 scripts/verify.sh` only to run the Linux checks).
+- **Amp orb (Linux):** runs `bash .agents/setup` without touching `~/.bashrc`. Uses `poteto-mode/references/amp-tools.md`. Runs `scripts/verify.sh` directly for non-Swift work; export `VERIFY_SKIP_APP=1` before a push only when handing a Swift edit to a Mac pass.
+- **Owner's Mac / Mac runner (macOS):** runs the full gate (`swift test` and arm64 release build), `scripts/score --device`, `bun run bench`, `bun run install:app` and `scripts/release.sh --publish`. Code that needs macOS waits for a Mac pass. The AppKit shell, the assertion, the watcher, the menu and the icon have never been compiled on Linux.
 
 ## Landing
 
@@ -36,7 +40,9 @@ Kind: native Swift, a SwiftPM macOS menu-bar app in `apps/app` of a Bun workspac
 
 ## Deploys
 
-Nothing is deployed. The owner installs the app on his own Mac with `bun run install:app`. To roll back, check out the last good commit and run it again. `scripts/release.sh --publish` releases a Developer ID signed, notarized DMG to GitHub Releases when the app changed since the last tag, and refuses to run without the certificate and the notary profile; the owner runs it on his Mac, which holds both. Never release from CI or on a push. The repository is private until he makes it public.
+There is no web deploy and no GitHub Actions deployment or release workflow (`.github/workflows/release.yml` was removed in `e792fe1`). Never add a GitHub Actions release workflow or release on a push.
+
+The owner installs locally on his Mac with `bun run install:app`. To roll back, check out the last good commit and run `bun run install:app` again. Public releases go out from the owner's Mac with `scripts/release.sh --publish`, which builds a Developer ID signed, notarized DMG and uploads it to GitHub Releases when the app changed since the last tag, and refuses to run without the Developer ID certificate and the `notary` keychain profile. Ask the owner before signing, notarizing or publishing a public release.
 
 ## Goal
 
