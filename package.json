@@ -21,9 +21,5 @@
   },
   "trustedDependencies": [],
   "description": "macOS menu bar app that keeps your Mac awake for a set time or until you stop it. One native Swift binary.",
-  "license": "MIT",
-  "cask": {
-    "desc": "Keeps your Mac awake for a set time, with stop rules for battery, Low Power Mode and screen lock",
-    "zap": []
-  }
+  "license": "MIT"
 }
