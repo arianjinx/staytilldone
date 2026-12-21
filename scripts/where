@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Reports the current machine and agent harness without printing a hostname, username or home path.
+set -euo pipefail
+
+os=$(uname -s)
+arch=$(uname -m)
+
+if [ "$os" = Darwin ]; then
+  kind="mac"
+  harness="local"
+  if [ -n "${AMP_THREAD_ID:-}${AMP_API_URL:-}${AMP_HOME:-}" ]; then
+    harness="amp"
+  elif [ -n "${ANTIGRAVITY_APP_DATA_DIR:-}" ] || [ -d /opt/antigravity ]; then
+    harness="antigravity"
+  elif [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
+    harness="claude-remote"
+  fi
+  gate="scripts/verify.sh (full: orb + Swift tests + arm64 release build)"
+  capabilities="full-gate,score-device,bench,bundle,install,release"
+else
+  if [ -n "${ANTIGRAVITY_APP_DATA_DIR:-}" ] || [ -d /opt/antigravity ]; then
+    kind="antigravity"
+    harness="antigravity"
+  elif [ -n "${AMP_THREAD_ID:-}${AMP_API_URL:-}${AMP_HOME:-}${AMP_USER_EMAIL:-}" ] || [ -d /etc/amp ]; then
+    kind="amp-orb"
+    harness="amp"
+  elif [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
+    kind="claude-remote"
+    harness="claude"
+  else
+    kind="linux"
+    harness="local"
+  fi
+  gate="scripts/verify.sh (Linux half; macOS app tests and arm64 build need a Mac)"
+  capabilities="linux-gate,swift-lint,strings,osv,gitleaks"
+fi
+
+has() { command -v "$1" >/dev/null 2>&1 && printf 'yes' || printf 'no'; }
+
+printf 'machine: %s (%s %s)\n' "$kind" "$os" "$arch"
+printf 'harness: %s\n' "$harness"
+printf 'gate: %s\n' "$gate"
+printf 'capabilities: %s\n' "$capabilities"
+printf 'tools: bun=%s swift=%s gitleaks=%s osv-scanner=%s jq=%s gh=%s\n' \
+  "$(has bun)" "$(has swift)" "$(has gitleaks)" "$(has osv-scanner)" "$(has jq)" "$(has gh)"

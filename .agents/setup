@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 # Safe to run twice: it turns on the hooks and installs the pinned Bun, gitleaks and osv-scanner on any machine.
 # StayTillDone is an AppKit app: swift test, the build and scripts/score need a Mac with Swift 6.2 and jq.
 git config core.hooksPath .githooks
+export PATH="$HOME/.bun/bin:$HOME/.local/bin:$PATH"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 sha256() { if command -v sha256sum >/dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
@@ -65,10 +66,18 @@ if ! osv-scanner --version 2>/dev/null | grep -x "osv-scanner version: $osv_vers
   command -v osv-scanner >/dev/null || echo "setup: osv-scanner is in ~/.local/bin; put that folder on PATH" >&2
 fi
 
-PATH="$HOME/.bun/bin:$PATH" bun install --frozen-lockfile
+if [ "$(uname)" != Darwin ] && { [ -n "${ANTIGRAVITY_APP_DATA_DIR:-}" ] || [ -d /opt/antigravity ]; }; then
+  bashrc="$HOME/.bashrc"
+  touch "$bashrc"
+  sed -i '/case \$- in/,/esac/d' "$bashrc" 2>/dev/null || true
+  path_line='export PATH="$HOME/.bun/bin:$HOME/.local/bin:$PATH"'
+  grep -qxF "$path_line" "$bashrc" || printf '\n%s\n' "$path_line" >>"$bashrc"
+fi
+
+bun install --frozen-lockfile
 
 if [ "$(uname)" != Darwin ]; then
-  echo "setup: the app half needs a Mac; here run VERIFY_SKIP_APP=1 scripts/verify.sh" >&2
+  echo "setup: ready (Linux half; the macOS app build and tests need a Mac)" >&2
   exit 0
 fi
 for tool in git swift jq; do
