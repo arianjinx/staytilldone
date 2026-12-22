@@ -26,7 +26,7 @@ Kind: native Swift, a SwiftPM macOS menu-bar app in `apps/app` of a Bun workspac
 
 ## Where work runs
 
-Run `scripts/where` first and say which machine and harness this is. Antigravity and Amp share `.agents/setup`, `.githooks/`, `scripts/verify.sh` and `AGENTS.md`, while keeping harness-specific tooling separate so neither clashes with the other.
+Run `scripts/where` first and say which machine this is. Load the `arianjinx-mode` skill when this session has it. Antigravity and Amp share `.agents/setup`, `.githooks/`, `scripts/verify.sh` and `AGENTS.md`, while keeping harness-specific tooling separate so neither clashes with the other.
 
 - **Antigravity cloud agent (Linux):** boots via `.agents/environment.json` -> `bash .agents/setup` (which installs pinned Bun, gitleaks, osv-scanner, hooks, and updates non-interactive `~/.bashrc` `PATH` on Antigravity VMs only). Uses `poteto-mode/references/agy-tools.md` (`invoke_subagent`, `update_steps`, project skills in `.agents/skills/`). Runs `scripts/verify.sh` directly for non-Swift work; Swift or asset edits need a Mac pass before landing (use `VERIFY_SKIP_APP=1 scripts/verify.sh` only to run the Linux checks).
 - **Amp orb (Linux):** runs `bash .agents/setup` without touching `~/.bashrc`. Uses `poteto-mode/references/amp-tools.md`. Runs `scripts/verify.sh` directly for non-Swift work; export `VERIFY_SKIP_APP=1` before a push only when handing a Swift edit to a Mac pass.

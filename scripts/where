@@ -1,45 +1,41 @@
 #!/usr/bin/env bash
-# Reports the current machine and agent harness without printing a hostname, username or home path.
 set -euo pipefail
+cd "$(dirname "$0")/.."
 
 os=$(uname -s)
-arch=$(uname -m)
-
 if [ "$os" = Darwin ]; then
-  kind="mac"
-  harness="local"
-  if [ -n "${AMP_THREAD_ID:-}${AMP_API_URL:-}${AMP_HOME:-}" ]; then
-    harness="amp"
-  elif [ -n "${ANTIGRAVITY_APP_DATA_DIR:-}" ] || [ -d /opt/antigravity ]; then
-    harness="antigravity"
-  elif [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
-    harness="claude-remote"
-  fi
-  gate="scripts/verify.sh (full: orb + Swift tests + arm64 release build)"
-  capabilities="full-gate,score-device,bench,bundle,install,release"
+  machine=mac
+  [ -z "${AMP_ORB_REPO:-}" ] || machine=mac-satellite
+  cpus=$(sysctl -n hw.ncpu)
+  memory="$(($(sysctl -n hw.memsize) / 1048576)) MB"
 else
-  if [ -n "${ANTIGRAVITY_APP_DATA_DIR:-}" ] || [ -d /opt/antigravity ]; then
-    kind="antigravity"
-    harness="antigravity"
-  elif [ -n "${AMP_THREAD_ID:-}${AMP_API_URL:-}${AMP_HOME:-}${AMP_USER_EMAIL:-}" ] || [ -d /etc/amp ]; then
-    kind="amp-orb"
-    harness="amp"
-  elif [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
-    kind="claude-remote"
-    harness="claude"
+  if [ "${CLAUDE_CODE_REMOTE:-}" = true ]; then
+    machine=claude-cloud
+  elif [ "${AMP_ORB:-}" = 1 ]; then
+    machine=amp-orb
+  elif [ -e /etc/NIXOS ]; then
+    machine=laptop
+  elif [ -n "${ANTIGRAVITY_APP_DATA_DIR:-}" ] || [ -d /opt/antigravity ] || [ -d /home/antigravity ]; then
+    machine=antigravity
   else
-    kind="linux"
-    harness="local"
+    machine=linux
   fi
-  gate="scripts/verify.sh (Linux half; macOS app tests and arm64 build need a Mac)"
-  capabilities="linux-gate,swift-lint,strings,osv,gitleaks"
+  cpus=$(nproc)
+  memory="$(awk '/^MemAvailable/ { print int($2 / 1024) }' /proc/meminfo) MB free"
 fi
 
-has() { command -v "$1" >/dev/null 2>&1 && printf 'yes' || printf 'no'; }
+xcode=no
+if [ "$os" = Darwin ] && xcodebuild -version >/dev/null 2>&1; then xcode=yes; fi
 
-printf 'machine: %s (%s %s)\n' "$kind" "$os" "$arch"
-printf 'harness: %s\n' "$harness"
-printf 'gate: %s\n' "$gate"
-printf 'capabilities: %s\n' "$capabilities"
-printf 'tools: bun=%s swift=%s gitleaks=%s osv-scanner=%s jq=%s gh=%s\n' \
-  "$(has bun)" "$(has swift)" "$(has gitleaks)" "$(has osv-scanner)" "$(has jq)" "$(has gh)"
+env_state="no .env.example"
+if [ -f .env.example ]; then
+  missing=()
+  while IFS= read -r name; do
+    [ -n "${!name:-}" ] || grep -qsE "^$name=." .env || missing+=("$name")
+  done < <(sed -nE 's/^([A-Za-z_][A-Za-z0-9_]*)=.*/\1/p' .env.example)
+  env_state=ready
+  [ "${#missing[@]}" -eq 0 ] || env_state="missing ${missing[*]}"
+fi
+
+printf 'machine: %s\nsystem: %s %s, %s CPUs, %s\nxcode: %s\nenv: %s\n' \
+  "$machine" "$os" "$(uname -m)" "$cpus" "$memory" "$xcode" "$env_state"
