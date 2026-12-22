@@ -2,7 +2,7 @@
 
 A macOS menu bar keep-awake app. It holds one IOKit power assertion in its own process, for a set time or until you stop it, and ends the session on a battery level, Low Power Mode or a screen lock. One native Swift binary: AppKit, no SwiftUI, no runtime beside it.
 
-Kind: native Swift, a SwiftPM macOS menu-bar app in `apps/app` of a Bun workspace, because it calls IOKit and lives in the menu bar. Early: `LAUNCH.md` is at Stage 4 (`Build, public as a small bet`, free on GitHub Releases at `v1.1.0`, no paying user).
+Kind: desktop app in native Swift, a SwiftPM macOS menu-bar app in `apps/app` of a Bun workspace, because it calls IOKit and lives in the menu bar. Early: `LAUNCH.md` is at Stage 4 (`Build, public as a small bet`, free on GitHub Releases at `v1.1.0`, no paying user).
 
 - `apps/app/Sources/StayCore`: the pure core, tested with no Mac. `Length` and `Session` hold a session's wall-clock end. `StopRules` and `Conditions` decide when a rule fires. `KeepAwake` is the whole state and says which assertion to hold (`AssertionKind`). `PowerReading.parse` turns one IOPS dictionary into a percent and a battery flag.
 - `apps/app/Sources/StayTillDone`: the AppKit shell. `Assertion` is the only thing that keeps the Mac awake: one `IOPMAssertionCreateWithName` in this process, named "StayTillDone: ...", released on stop and on quit. `Watcher` listens for power source changes, Low Power Mode, screen lock and unlock, and wake. It listens only while a session runs. `Controller` owns the one `KeepAwake` value, reads the clock and the conditions, and renders each change. `StatusMenu` and `SettingsWindow` are built on first open.
