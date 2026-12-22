@@ -66,7 +66,7 @@ if ! osv-scanner --version 2>/dev/null | grep -x "osv-scanner version: $osv_vers
   command -v osv-scanner >/dev/null || echo "setup: osv-scanner is in ~/.local/bin; put that folder on PATH" >&2
 fi
 
-if [ "$(uname)" != Darwin ] && { [ -n "${ANTIGRAVITY_APP_DATA_DIR:-}" ] || [ -d /opt/antigravity ]; }; then
+if [ "$(uname)" != Darwin ]; then
   bashrc="$HOME/.bashrc"
   touch "$bashrc"
   sed -i '/case \$- in/,/esac/d' "$bashrc" 2>/dev/null || true
