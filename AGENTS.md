@@ -35,7 +35,7 @@ Run `scripts/where` first and say which machine this is. Load the `arianjinx-mod
 ## Landing
 
 - Work lands on `main`; there is no pull request. A push deploys nothing.
-- Work in your own worktree. End every slice with `git pull --rebase && scripts/verify.sh && git push` to main.
+- Work in your own worktree. End every slice with `git pull --rebase && git push` (the pre-push hook runs the gate) to main.
 - Keep slices small and push often. End every session with nothing unpushed.
 
 ## Deploys
