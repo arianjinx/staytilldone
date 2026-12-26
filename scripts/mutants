@@ -36,6 +36,5 @@ open(p, "w").write(s.replace(f, os.environ["MUT_TO"]))' "$core/$file"
     echo "MISSED: $rule ($from)" >&2
   fi
 done
-cp "$backup"/*.swift "$core"/
 echo "mutants: $caught/${#mutants[@]} caught"
 [ "$caught" = "${#mutants[@]}" ]
